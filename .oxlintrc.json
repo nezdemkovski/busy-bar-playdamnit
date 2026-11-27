@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "env": {
+    "es2024": true
+  },
+  "ignorePatterns": ["**/node_modules/**", "**/dist/**", "tools/.cache/**"],
+  "rules": {
+    "import/no-unassigned-import": "off",
+    "no-unused-vars": "warn",
+    "no-underscore-dangle": [
+      "warn",
+      {
+        "allow": ["__BUSY_ADDR__"]
+      }
+    ]
+  }
+}

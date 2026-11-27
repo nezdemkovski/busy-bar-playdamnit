@@ -1,0 +1,62 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "api_key": {
+      "type": "string",
+      "label": "Steam Web API key",
+      "description": "Get your key at steamcommunity.com/dev/apikey. The app sends it to playdamnit.com to look up your Steam data.",
+      "default": "",
+      "max_length": 64,
+      "sensitive": true
+    },
+    "steam_id": {
+      "type": "string",
+      "label": "Steam profile",
+      "description": "Paste the link to your Steam profile. Your custom profile name or numeric Steam ID works too. Make your game details public to see what you're playing.",
+      "default": "",
+      "max_length": 200
+    },
+    "refresh_seconds": {
+      "type": "integer",
+      "label": "Refresh every (seconds)",
+      "description": "How often to check whether you've started or stopped playing.",
+      "default": 60,
+      "min": 30,
+      "max": 600,
+      "step": 10
+    },
+    "blink": {
+      "type": "boolean",
+      "label": "Blink when a game starts",
+      "description": "Flash the bar's light green when the app sees that you've just started a game.",
+      "default": true
+    },
+    "gaming_icon": {
+      "type": "enum",
+      "label": "Gaming icon",
+      "description": "Choose the icon that appears next to Gaming. Restart the app after changing it.",
+      "default": "health",
+      "options": [
+        {
+          "value": "health",
+          "label": "Health Orb"
+        },
+        {
+          "value": "d20",
+          "label": "D20 dice"
+        },
+        {
+          "value": "blade",
+          "label": "Blade"
+        }
+      ]
+    },
+    "animations": {
+      "type": "boolean",
+      "label": "Animations",
+      "description": "Animate backgrounds, icons, and loaders. Hold Start to toggle until you restart the app.",
+      "default": true
+    }
+  }
+}

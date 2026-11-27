@@ -1,0 +1,6 @@
+# Tools for this project, installed by mise (`mise install`), here and in CI.
+# Node 24: the build breaks on Node 26 (see `engines` in package.json).
+# pnpm: the same version as `packageManager` in package.json, which the app catalog needs to build the app.
+[tools]
+node = "24.22.3"
+pnpm = "12.23.0"

@@ -1,0 +1,36 @@
+{
+  "name": "lazy-gaben",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Your Steam status, friends, and wishlist deals on BUSY Bar.",
+  "author": "nezdemkovski",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "build": "busy-cli build",
+    "app:install": "busy-cli app install",
+    "app:uninstall": "busy-cli app uninstall",
+    "app:run": "busy-cli app run",
+    "app:stop": "busy-cli app stop",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@busy-app/busy-lib": "^1.1.0-rc.2"
+  },
+  "devDependencies": {
+    "@busy-app/cli": "^0.6.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "typescript": "~6.0.3",
+    "vite": "8.1.4",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24 <26"
+  },
+  "packageManager": "pnpm@12.23.0"
+}

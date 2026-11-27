@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nezdemkovski/busy-barback-ui/master/cli/schema.json",
+  "registry": "https://raw.githubusercontent.com/nezdemkovski/busy-barback-ui/{ref}",
+  "ref": "master",
+  "paths": {
+    "ui": "src/ui",
+    "kit": "src/kit"
+  }
+}
