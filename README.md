@@ -4,6 +4,18 @@
 
 See what you're playing on Steam, who's online, and what's on sale in your wishlist, right on your BUSY Bar.
 
+## Gaming animations
+
+Choose an animation under **Gaming icon** in the app settings.
+
+### Health Orb
+
+![Health Orb drains and refills after a potion](docs/health-orb.gif)
+
+### D20 dice
+
+![D20 dice bounces and rolls a new number](docs/d20-dice.gif)
+
 ## Set up Steam
 
 1. In the BUSY Bar web interface, open **Apps → Play, damn it! → Settings**.
