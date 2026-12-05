@@ -19,7 +19,7 @@ Choose an animation under **Gaming icon** in the app settings.
 ## Set up Steam
 
 1. Open **Play, damn it!** on your BUSY Bar.
-2. On your phone or computer, visit [playdamnit.com/device](https://playdamnit.com/device), enter the code shown on the bar, and sign in through Steam.
+2. On your phone or computer, visit [playdamnit.com/busybar](https://playdamnit.com/busybar), enter the code shown on the bar, and sign in through Steam.
 3. Make your game details public in Steam. To use Friends and Sales, make your friends list and wishlist public too.
 
 The status light blinks green once when the bar detects a game launch. You can turn this off in the app settings.
