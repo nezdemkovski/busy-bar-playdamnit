@@ -4,7 +4,7 @@
   "name": "Play, damn it!",
   "version": "0.1.0",
   "api_version": "27.12.0",
-  "description": "Your Steam status, friends, and wishlist deals on BUSY Bar.",
+  "description": "Live Steam game status, online friends, achievements, and wishlist deals on BUSY Bar.",
   "author": "nezdemkovski",
   "heap_size_kib": 192
 }
