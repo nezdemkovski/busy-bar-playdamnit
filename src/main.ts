@@ -30,6 +30,7 @@ import {
 import { GAMING_ICON_ASSETS, type GamingIcon, type HomeTransition } from "./ui/home-status";
 import { rect, text } from "./ui/lib/elements";
 import { textWidth } from "./ui/lib/font-width";
+import { marquee, MarqueeMode } from "./ui/marquee";
 import { color, grid, layer } from "./ui/lib/theme";
 
 // Home shows your status; Game shows your activity, Friends shows who is online, and Sales shows wishlist
@@ -163,16 +164,45 @@ function main(): void {
     if (pairingScreen) {
       if (net.busy) return;
       const { address, code } = pairingScreen;
-      const split = address.indexOf("/");
-      const host = split < 0 ? address : address.slice(0, split);
-      const path = split < 0 ? "" : address.slice(split);
-      const centered = (value: string) =>
-        Math.max(0, Math.floor((grid.width - textWidth(value, "tiny")) / 2));
+      const codeX = Math.floor((grid.width - textWidth(code)) / 2);
+      const backCenter = grid.back.content / 2;
       void app.screen.draw(
         [
-          text("pairing.host", host, "tiny", color.foreground, centered(host), 0, layer.content),
-          text("pairing.path", path, "tiny", color.foreground, centered(path), 5, layer.content),
-          text("pairing.code", code, "tiny", color.info, centered(code), 10, layer.content),
+          marquee({
+            id: "pairing.address",
+            text: address,
+            x: 2,
+            y: -1,
+            width: grid.width - 4,
+            mode: MarqueeMode.firmware,
+          }),
+          text("pairing.code", code, "small", color.info, codeX, 7, layer.content),
+          {
+            ...text(
+              "pairing.back.address",
+              address,
+              "large",
+              color.foreground,
+              backCenter,
+              22,
+              layer.content,
+            ),
+            display: "back",
+            align: "top_mid",
+          },
+          {
+            ...text(
+              "pairing.back.code",
+              code,
+              "bold",
+              color.foreground,
+              backCenter,
+              41,
+              layer.content,
+            ),
+            display: "back",
+            align: "top_mid",
+          },
         ],
         null,
       );
