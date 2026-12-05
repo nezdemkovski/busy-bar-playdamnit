@@ -151,6 +151,21 @@ describe("time on the screens", () => {
 });
 
 describe("screens", () => {
+  test("system notices center the message even when an avatar is cached or loading", () => {
+    const notice = { title: "Pairing ended", line: "Reopen app" };
+    const view = { ...empty(), notice };
+    const elements = draw(false, view, "home", 0, 0);
+    expect(elements).toHaveLength(2);
+    expect(texts(elements)).toEqual([notice.title, notice.line]);
+    for (const element of elements) {
+      expect(element.type).toBe("text");
+      if (element.type === "text")
+        expect(Math.abs(72 - 2 * (element.x ?? 0) - (element.width ?? 0))).toBeLessThanOrEqual(1);
+    }
+    const cachedAvatar = "! XPM2\n1 1 1 1\n. c #FFFFFF\n.\n";
+    expect(draw(false, { ...view, avatar: cachedAvatar }, "home", 0, 0)).toEqual(elements);
+  });
+
   test("Home shows the Gaming icon or the centered YOU DIED screen", () => {
     const view = {
       ...empty(),

@@ -18,7 +18,7 @@ import {
   type HomeTransition,
 } from "./ui/home-status";
 import { textWidth, plain } from "./ui/lib/font-width";
-import { anim, Font, id, text } from "./ui/lib/elements";
+import { Align, anim, Font, id, text } from "./ui/lib/elements";
 import type { Element } from "./ui/lib/screen";
 import { color, grid, layer, type Status } from "./ui/lib/theme";
 import { marquee, marqueeMask, MarqueeMode } from "./ui/marquee";
@@ -187,8 +187,7 @@ export type View = {
 };
 
 type Screen =
-  | { id: "notice" }
-  | { id: "now-error" }
+  | { id: "notice"; title: string; line: string }
   | { id: "now-loading" }
   | { id: "now-home" }
   | { id: "now-game" }
@@ -223,24 +222,31 @@ export function screenCount(v: View, tab: Tab, open = v.open): number {
 }
 
 function screenAt(v: View, tab: Tab, index: number): Screen {
-  if (v.notice) return { id: "notice" };
+  if (v.notice) return { id: "notice", ...v.notice };
   if (tab === "sales") {
     if (v.open) return { id: "card" };
     const game = v.sales?.games[index - 1];
     if (game) return { id: "sale", game };
     if (v.sales?.games.length) return { id: "sales-all" };
-    return { id: !v.sales && !v.salesProblem ? "sales-loading" : "sales-none" };
+    if (v.sales) return { id: "sales-none" };
+    if (v.salesProblem) return { id: "notice", title: "Wishlist", line: v.salesProblem };
+    return { id: "sales-loading" };
   }
   if (tab === "home") return { id: "now-home" };
   if (tab === "now") {
-    if (!v.now) return { id: v.nowProblem ? "now-error" : "now-loading" };
+    if (!v.now) {
+      if (v.nowProblem) return { id: "notice", title: "Steam ?", line: v.nowProblem };
+      return { id: "now-loading" };
+    }
     if (!v.now.game) return { id: "now-idle" };
     return { id: index === 1 ? "now-ach" : "now-game" };
   }
   const friend = (v.rankedFriends ?? v.friends?.friends)?.[index - 1];
   if (friend) return { id: "friend", friend };
   if (v.friends?.friends.length) return { id: "friends-all" };
-  return { id: !v.friends && !v.friendsProblem ? "friends-loading" : "friends-none" };
+  if (v.friends) return { id: "friends-none" };
+  if (v.friendsProblem) return { id: "notice", title: "Friends", line: v.friendsProblem };
+  return { id: "friends-loading" };
 }
 
 /** Steam's sale green, on the discount alone. */
@@ -282,37 +288,15 @@ const CARD_COLOR: Record<CardLine["kind"], string> = {
   gap: color.muted,
 };
 
-function layout(v: View, s: Exclude<Screen, { id: "card" | "now-home" }>): Layout {
+function layout(v: View, s: Exclude<Screen, { id: "card" | "now-home" | "notice" }>): Layout {
   const now = Date.now();
   const status = v.now ? STATUS_OF[v.now.presence] : null;
   // your avatar, or its skeleton until the profile comes
   const you = pictureOf(v.avatar, v.avatarPending ? Picture.loading : Picture.empty);
   const saleTag = Picture.anim("sale");
   switch (s.id) {
-    case "notice":
-      return {
-        aurora: "orange",
-        row: {
-          picture: you,
-          portrait: true,
-          status,
-          title: v.notice?.title ?? "Steam",
-          caption: v.notice?.line ?? "",
-        },
-      };
     case "now-loading":
       return { aurora: "grey", row: { picture: Picture.loading, title: null, caption: null } };
-    case "now-error":
-      return {
-        aurora: "orange",
-        row: {
-          picture: you,
-          portrait: true,
-          status,
-          title: "Steam ?",
-          caption: v.nowProblem ?? "",
-        },
-      };
     case "now-game": {
       const g = v.now?.game;
       return {
@@ -396,17 +380,13 @@ function layout(v: View, s: Exclude<Screen, { id: "card" | "now-home" }>): Layou
     }
     case "friends-none":
       return {
-        aurora: v.friends ? "grey" : "orange",
+        aurora: "grey",
         row: {
           picture: you,
           portrait: true,
           status,
           title: "Friends",
-          caption: v.friends
-            ? v.friends.private
-              ? "list is private"
-              : "all offline"
-            : (v.friendsProblem ?? ""),
+          caption: v.friends?.private ? "list is private" : "all offline",
         },
       };
     case "friend": {
@@ -435,15 +415,11 @@ function layout(v: View, s: Exclude<Screen, { id: "card" | "now-home" }>): Layou
     }
     case "sales-none":
       return {
-        aurora: v.sales ? "grey" : "orange",
+        aurora: "grey",
         row: {
           picture: saleTag,
           title: "Wishlist",
-          caption: v.sales
-            ? v.sales.private
-              ? "list is private"
-              : "nothing on sale"
-            : (v.salesProblem ?? ""),
+          caption: v.sales?.private ? "list is private" : "nothing on sale",
         },
       };
     case "sale": {
@@ -498,6 +474,24 @@ function drawScreen(
   const s = screenAt(v, tab, i);
   const aurora = (name: Aurora) =>
     animations ? [anim("aurora", `aurora_${name}`, 0, 0, layer.background)] : [];
+  if (s.id === "notice") {
+    const line = (id: string, value: string, y: number, color: string) =>
+      marquee({
+        id,
+        text: value,
+        x: 2,
+        y,
+        width: grid.width - 4,
+        align: Align.center,
+        mode: MarqueeMode.firmware,
+        color,
+      });
+    return [
+      ...aurora("orange"),
+      line("notice.title", s.title, grid.line[0]!.y, color.foreground),
+      line("notice.line", s.line, grid.line[1]!.y, color.muted),
+    ];
+  }
   const arrows = scrollArrows({ index: i, count });
   if (s.id === "now-home") {
     const gaming =
