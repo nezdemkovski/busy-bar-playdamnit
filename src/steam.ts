@@ -1,6 +1,3 @@
-// Everything comes from the profile server, which reads Steam with your key and answers with only what the bar
-// shows: a few words and numbers, and pictures already made for the bar in XPM. The app asks Steam nothing itself.
-
 /** Steam's status as the bar shows it: in a game, online, busy, away or offline. */
 export type Presence = "play" | "online" | "busy" | "away" | "offline";
 
@@ -10,9 +7,11 @@ export function errorText(e: unknown): string {
   return String(any?.message ?? e);
 }
 
+export class DeviceTokenRejected extends Error {}
+
 async function getJson(url: string, headers: Record<string, string>): Promise<unknown> {
-  const res = await fetch(url, { headers });
-  if (res.status === 401 || res.status === 403) throw new Error("Bad API key");
+  const res = await fetch(url, { headers, redirect: "error" });
+  if (res.status === 401) throw new DeviceTokenRejected("Reconnect BUSY Bar");
   if (res.status === 404) throw new Error("No such SteamID");
   if (res.status === 429) throw new Error("Server busy");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -55,50 +54,23 @@ export type Now = {
   last: { name: string; at: number } | null;
 };
 
-/**
- * Who asks, for the server's analytics later: the app and its version, the firmware, and an id made up on this bar
- * (random, not the bar's serial). Sent with every request; the server takes them and does nothing with them yet.
- */
-const client: Record<string, string> = {};
-export function setClient(app: string, firmware: string | null, installId: string): void {
-  client["X-Client"] = firmware ? `${app} (BUSY Bar ${firmware})` : app;
-  client["X-Install-Id"] = installId;
-}
+const ask = (server: string, path: string, token: string) =>
+  getJson(`${server}/api/busybar/${path}`, { Authorization: `Bearer ${token}` });
 
-/** `steamId`: the profile as typed in the settings (an id, a link or a custom name); the server reads it. */
-const ask = (server: string, path: string, key: string) =>
-  getJson(`${server}/api/busybar/steam/${path}`, { ...client, "X-Steam-Key": key });
-
-export async function serverNow(server: string, key: string, steamId: string): Promise<Now> {
-  const body = (await ask(server, `now?steamid=${encodeURIComponent(steamId)}`, key)) as Now;
+export async function serverNow(server: string, token: string): Promise<Now> {
+  const body = (await ask(server, "now", token)) as Now;
   if (typeof body?.presence !== "string") throw new Error("Bad server answer");
   return body;
 }
 
-export async function serverProfile(
-  server: string,
-  key: string,
-  steamId: string,
-): Promise<Profile> {
-  const body = (await ask(
-    server,
-    `profile?steamid=${encodeURIComponent(steamId)}`,
-    key,
-  )) as Profile;
+export async function serverProfile(server: string, token: string): Promise<Profile> {
+  const body = (await ask(server, "profile", token)) as Profile;
   if (!body || !("avatar" in body)) throw new Error("Bad server answer");
   return body;
 }
 
-export async function serverFriends(
-  server: string,
-  key: string,
-  steamId: string,
-): Promise<Friends> {
-  const body = (await ask(
-    server,
-    `friends?steamid=${encodeURIComponent(steamId)}`,
-    key,
-  )) as Friends;
+export async function serverFriends(server: string, token: string): Promise<Friends> {
+  const body = (await ask(server, "friends", token)) as Friends;
   if (!Array.isArray(body?.friends)) throw new Error("Bad server answer");
   return body;
 }
@@ -130,8 +102,8 @@ export type Sales = {
   private: boolean;
 };
 
-export async function serverSales(server: string, key: string, steamId: string): Promise<Sales> {
-  const body = (await ask(server, `sales?steamid=${encodeURIComponent(steamId)}`, key)) as Sales;
+export async function serverSales(server: string, token: string): Promise<Sales> {
+  const body = (await ask(server, "sales", token)) as Sales;
   if (!Array.isArray(body?.games) || body.games.some((game) => !Number.isInteger(game.appId)))
     throw new Error("Bad server answer");
   return body;
@@ -139,15 +111,13 @@ export async function serverSales(server: string, key: string, steamId: string):
 
 export async function serverSaleCard(
   server: string,
-  key: string,
-  steamId: string,
+  token: string,
   appId: number,
 ): Promise<CardLine[]> {
-  const body = (await ask(
-    server,
-    `sales/card?steamid=${encodeURIComponent(steamId)}&appid=${appId}`,
-    key,
-  )) as { appId: number; lines: CardLine[] };
+  const body = (await ask(server, `sales/card?appid=${appId}`, token)) as {
+    appId: number;
+    lines: CardLine[];
+  };
   if (body?.appId !== appId || !Array.isArray(body.lines)) throw new Error("Bad server answer");
   return body.lines;
 }

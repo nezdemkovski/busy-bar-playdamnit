@@ -1,22 +1,7 @@
 {
   "format_version": 1,
-  "version": 1,
+  "version": 2,
   "fields": {
-    "api_key": {
-      "type": "string",
-      "label": "Steam Web API key",
-      "description": "Get your key at steamcommunity.com/dev/apikey. The app sends it to playdamnit.com to look up your Steam data.",
-      "default": "",
-      "max_length": 64,
-      "sensitive": true
-    },
-    "steam_id": {
-      "type": "string",
-      "label": "Steam profile",
-      "description": "Paste the link to your Steam profile. Your custom profile name or numeric Steam ID works too. Make your game details public to see what you're playing.",
-      "default": "",
-      "max_length": 200
-    },
     "refresh_seconds": {
       "type": "integer",
       "label": "Refresh every (seconds)",

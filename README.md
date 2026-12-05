@@ -18,11 +18,11 @@ Choose an animation under **Gaming icon** in the app settings.
 
 ## Set up Steam
 
-1. In the BUSY Bar web interface, open **Apps → Play, damn it! → Settings**.
-2. Enter your [Steam Web API key](https://steamcommunity.com/dev/apikey) and Steam profile link, then save and relaunch.
+1. Open **Play, damn it!** on your BUSY Bar.
+2. On your phone or computer, visit [playdamnit.com/device](https://playdamnit.com/device), sign in, and enter the code shown on the bar. Link your Steam account if asked.
 3. Make your game details public in Steam. To use Friends and Sales, make your friends list and wishlist public too.
 
-The app sends your API key to playdamnit.com to fetch your Steam data.
+The status light blinks green once when the bar detects a game launch. You can turn this off in the app settings.
 
 ## On the bar
 

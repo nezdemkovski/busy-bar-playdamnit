@@ -1,6 +1,7 @@
-import { systemStatusGet, wifiStatusGet } from "@busy-app/busy-lib";
+import { wifiStatusGet } from "@busy-app/busy-lib";
 import { client } from "@shared/device";
 import { loadValues } from "@shared/settings";
+import { beginPairing, pollPairing } from "./pairing";
 import manifest from "./appmeta/manifest.json";
 import { createApp, Key, Press } from "./kit/app";
 import { createNav } from "./kit/nav";
@@ -24,10 +25,11 @@ import {
   serverProfile,
   serverSaleCard,
   serverSales,
-  setClient,
+  DeviceTokenRejected,
 } from "./steam";
 import { GAMING_ICON_ASSETS, type GamingIcon, type HomeTransition } from "./ui/home-status";
 import { rect, text } from "./ui/lib/elements";
+import { textWidth } from "./ui/lib/font-width";
 import { color, grid, layer } from "./ui/lib/theme";
 
 // Home shows your status; Game shows your activity, Friends shows who is online, and Sales shows wishlist
@@ -38,8 +40,7 @@ import { color, grid, layer } from "./ui/lib/theme";
 // the wheel and the cards, createPoller for asking only the tab on screen, createNet for one request at a time.
 
 const APP = manifest.id;
-/** Reads Steam with your key and answers with only what the bar shows; keeps no key. The app asks nothing else. */
-const PROFILE_SERVER = "https://playdamnit.com";
+const PLAYDAMNIT = "https://playdamnit.com";
 
 /** Friends: once a minute while their tab is on screen. */
 const FRIENDS_MS = 60 * 1000;
@@ -57,15 +58,13 @@ const GREEN = "#90BA3CFF";
 const HOME_TRANSITION_MS = 670;
 
 const SETTINGS = {
-  api_key: setting.text(""),
-  steam_id: setting.text(""),
   refresh_seconds: setting.integer(60, { min: 30, max: 600 }),
   blink: setting.flag(true),
   animations: setting.flag(true),
   gaming_icon: setting.choice(Object.keys(GAMING_ICON_ASSETS) as GamingIcon[], "health"),
 };
 
-type SavedAvatar = { at: number; value: { steamId: string; image: string } };
+type SavedAvatar = { at: number; value: string };
 
 function main(): void {
   const app = createApp({ id: APP, client });
@@ -98,6 +97,7 @@ function main(): void {
   let poll: ((tab: PollTab) => void) | null = null;
   let loadCard: (() => void) | null = null;
   let enrichStartup: (() => void) | null = null;
+  let pairingScreen: { address: string; code: string } | null = null;
 
   const nav = createNav({
     tabs: TABS,
@@ -160,6 +160,32 @@ function main(): void {
    */
   function render(led: string | null = null, now = false): void {
     if (app.exited) return;
+    if (pairingScreen) {
+      if (net.busy) return;
+      const { address, code } = pairingScreen;
+      const split = address.indexOf("/");
+      const host = split < 0 ? address : address.slice(0, split);
+      const path = split < 0 ? "" : address.slice(split);
+      const pathWidth = path ? textWidth(path, "tiny") + 4 : 0;
+      const left = Math.max(0, Math.floor((grid.width - pathWidth - textWidth(code)) / 2));
+      void app.screen.draw(
+        [
+          text(
+            "pairing.host",
+            host,
+            "tiny",
+            color.foreground,
+            Math.max(0, Math.floor((grid.width - textWidth(host, "tiny")) / 2)),
+            1,
+            layer.content,
+          ),
+          text("pairing.path", path, "tiny", color.foreground, left, 9, layer.content),
+          text("pairing.code", code, "small", color.info, left + pathWidth, 7, layer.content),
+        ],
+        null,
+      );
+      return;
+    }
     syncMinuteTimer();
     if (net.busy && !now) {
       if (!waiting) net.whenIdle(drawWaiting);
@@ -244,7 +270,6 @@ function main(): void {
   });
 
   // Show the idle screen immediately while local settings are read.
-  const savedAvatar = load<SavedAvatar>("avatar");
   render();
 
   void (async () => {
@@ -268,16 +293,52 @@ function main(): void {
     keep("gamingIcon", s.gaming_icon);
     const refreshMs = s.refresh_seconds * 1000;
 
-    if (!s.api_key || !s.steam_id) {
+    let token = load<string>("deviceToken");
+    if (!token) {
+      keep("avatar", null);
       view.avatarPending = false;
-      view.notice = { title: manifest.name, line: s.api_key ? "Set Steam profile" : "Set API key" };
-      render();
-      return; // the input listener keeps the app open until Back
+      const notice = (title: string, line: string) => {
+        pairingScreen = null;
+        view.notice = { title, line };
+        render();
+      };
+      notice("Connecting", "Play, damn it!");
+      try {
+        const code = await net.run(() => beginPairing(PLAYDAMNIT));
+        if (app.exited) return;
+        pairingScreen = {
+          address: code.verification_uri.replace(/^https?:\/\//, ""),
+          code: code.user_code,
+        };
+        render();
+        const expires = Date.now() + code.expires_in * 1000;
+        let interval = code.interval * 1000;
+        while (!token && Date.now() < expires && !app.exited) {
+          await new Promise<void>((done) => app.after(interval, done));
+          if (app.exited || Date.now() >= expires) break;
+          const reply = await net.run(() => pollPairing(PLAYDAMNIT, code));
+          if (reply.access_token) token = reply.access_token;
+          else if (reply.error === "slow_down") interval += 5000;
+          else if (reply.error !== "authorization_pending") break;
+        }
+      } catch {
+        if (!app.exited) notice("Pairing failed", "Reopen app");
+        return;
+      }
+      if (app.exited) return;
+      if (!token) {
+        notice("Pairing ended", "Reopen app");
+        return;
+      }
+      keep("deviceToken", token);
+      pairingScreen = null;
+      view.notice = null;
     }
-    const { api_key: key, steam_id: steamId } = s;
-    const cachedAvatar = savedAvatar?.value?.steamId === steamId ? savedAvatar : null;
-    view.avatar = cachedAvatar?.value.image ?? null;
+    const deviceToken = token;
+    const cachedAvatar = load<SavedAvatar>("avatar");
+    view.avatar = typeof cachedAvatar?.value === "string" ? cachedAvatar.value : null;
     view.avatarPending = !view.avatar;
+    let stopPolling: (() => void) | undefined;
 
     // Probe the bar after a failed request. Normal polls need only a single HTTP request.
     let checkWifi = false;
@@ -301,49 +362,35 @@ function main(): void {
         checkWifi = false;
         return result;
       } catch (error) {
+        if (error instanceof DeviceTokenRejected) {
+          keep("deviceToken", null);
+          keep("avatar", null);
+          stopPolling?.();
+          poll = null;
+          view.avatar = null;
+          view.avatarPending = false;
+          view.notice = { title: "Bar disconnected", line: "Reopen to pair" };
+          render();
+        }
         checkWifi = true;
         throw error;
       }
     }
 
-    let installId = load<string>("install");
-    if (!installId) {
-      installId = "";
-      for (let k = 0; k < 16; k += 1) installId += Math.floor(Math.random() * 16).toString(16);
-      keep("install", installId);
-    }
-    const clientName = `lazy-gaben/${manifest.version}`;
-    setClient(clientName, null, installId);
-
-    // Kept by earlier versions, which asked Steam themselves: the server knows these now
-    for (const old of ["profile", "session", "last"]) keep(old, null);
+    for (const old of ["profile", "session", "last", "install"]) keep(old, null);
     render();
 
-    // The first screen's Steam data takes precedence over optional avatar and firmware metadata.
     enrichStartup = () => {
-      void net
-        .runIf(
-          () => !app.exited,
-          async () => {
-            const status = await systemStatusGet(client);
-            return status.firmware?.version ?? null;
-          },
-        )
-        .then((firmware) => {
-          if (firmware && !app.exited) setClient(clientName, firmware, installId);
-        })
-        .catch(report);
-
-      if (!cachedAvatar || Date.now() - cachedAvatar.at > PROFILE_MAX_AGE_MS) {
+      if (!view.avatar || !cachedAvatar || Date.now() - cachedAvatar.at > PROFILE_MAX_AGE_MS) {
         void net
           .runIf(
             () => !app.exited,
-            () => requestSteam(() => serverProfile(PROFILE_SERVER, key, steamId)),
+            () => requestSteam(() => serverProfile(PLAYDAMNIT, deviceToken)),
           )
           .then((p) => {
             if (app.exited || !p?.avatar) return;
             view.avatar = p.avatar;
-            keepCached("avatar", { steamId, image: p.avatar });
+            keepCached("avatar", p.avatar);
           })
           .catch(report)
           .finally(() => {
@@ -371,7 +418,7 @@ function main(): void {
       const current = () => active("sales") && view.open === open;
       void net
         .runIf(current, () =>
-          requestSteam(() => serverSaleCard(PROFILE_SERVER, key, steamId, open.game.appId)),
+          requestSteam(() => serverSaleCard(PLAYDAMNIT, deviceToken, open.game.appId)),
         )
         .then((lines) => {
           if (lines && current()) open.lines = lines;
@@ -393,7 +440,7 @@ function main(): void {
       try {
         const friends = await net.runIf(
           () => active("friends"),
-          () => requestSteam(() => serverFriends(PROFILE_SERVER, key, steamId)),
+          () => requestSteam(() => serverFriends(PLAYDAMNIT, deviceToken)),
         );
         if (!friends || app.exited) return;
         view.friends = friends;
@@ -414,7 +461,7 @@ function main(): void {
       try {
         const sales = await net.runIf(
           () => active("sales"),
-          () => requestSteam(() => serverSales(PROFILE_SERVER, key, steamId)),
+          () => requestSteam(() => serverSales(PLAYDAMNIT, deviceToken)),
         );
         if (!sales || app.exited) return;
         view.sales = sales;
@@ -442,7 +489,7 @@ function main(): void {
       try {
         n = await net.runIf(
           () => active("now"),
-          () => requestSteam(() => serverNow(PROFILE_SERVER, key, steamId)),
+          () => requestSteam(() => serverNow(PLAYDAMNIT, deviceToken)),
         );
       } catch (e) {
         if (app.exited) return;
@@ -486,6 +533,7 @@ function main(): void {
         sales: { every: SALES_MS, run: fetchSales, fresh: SALES_MS },
       },
     });
+    stopPolling = () => poller.stop();
     poll = (tab) => poller.switchTo(tab);
     poller.switchTo(polled);
   })().catch(report);
