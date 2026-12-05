@@ -172,16 +172,17 @@ function main(): void {
             id: "pairing.address",
             text: address,
             x: 2,
-            y: -1,
+            y: 0,
             width: grid.width - 4,
             mode: MarqueeMode.firmware,
+            font: "tiny",
           }),
           text("pairing.code", code, "small", color.info, codeX, 7, layer.content),
           {
             ...text(
               "pairing.back.address",
               address,
-              "large",
+              "normal",
               color.foreground,
               backCenter,
               22,
@@ -329,7 +330,7 @@ function main(): void {
         const code = await net.run(() => beginPairing(PLAYDAMNIT));
         if (app.exited) return;
         pairingScreen = {
-          address: code.verification_uri.replace(/^https?:\/\//, ""),
+          address: code.verification_uri,
           code: code.user_code,
         };
         render();
