@@ -10,10 +10,10 @@
     "screenshots/catalog/current-game.png",
     "screenshots/catalog/last-played.png",
     "screenshots/catalog/achievements.png",
-    "screenshots/catalog/friend-detail.png",
     "screenshots/catalog/wishlist.png",
     "screenshots/catalog/deal.png",
-    "screenshots/catalog/game-details.png"
+    "screenshots/catalog/game-details.png",
+    "screenshots/catalog/pairing-front.png"
   ],
   "back_screenshots": ["screenshots/catalog/pairing-back.png"]
 }
