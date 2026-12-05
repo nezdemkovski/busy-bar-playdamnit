@@ -166,21 +166,13 @@ function main(): void {
       const split = address.indexOf("/");
       const host = split < 0 ? address : address.slice(0, split);
       const path = split < 0 ? "" : address.slice(split);
-      const pathWidth = path ? textWidth(path, "tiny") + 4 : 0;
-      const left = Math.max(0, Math.floor((grid.width - pathWidth - textWidth(code)) / 2));
+      const centered = (value: string) =>
+        Math.max(0, Math.floor((grid.width - textWidth(value, "tiny")) / 2));
       void app.screen.draw(
         [
-          text(
-            "pairing.host",
-            host,
-            "tiny",
-            color.foreground,
-            Math.max(0, Math.floor((grid.width - textWidth(host, "tiny")) / 2)),
-            1,
-            layer.content,
-          ),
-          text("pairing.path", path, "tiny", color.foreground, left, 9, layer.content),
-          text("pairing.code", code, "small", color.info, left + pathWidth, 7, layer.content),
+          text("pairing.host", host, "tiny", color.foreground, centered(host), 0, layer.content),
+          text("pairing.path", path, "tiny", color.foreground, centered(path), 5, layer.content),
+          text("pairing.code", code, "tiny", color.info, centered(code), 10, layer.content),
         ],
         null,
       );

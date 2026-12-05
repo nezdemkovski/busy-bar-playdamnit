@@ -22,6 +22,10 @@ Choose an animation under **Gaming icon** in the app settings.
 2. On your phone or computer, visit [playdamnit.com/busybar](https://playdamnit.com/busybar), enter the code shown on the bar, and sign in through Steam.
 3. Make your game details public in Steam. To use Friends and Sales, make your friends list and wishlist public too.
 
+![The BUSY Bar shows the pairing address and an eight-character example code](docs/busybar-pairing-code.png)
+
+![The Playdamnit pairing page with the example code and the Sign in with Steam button](docs/busybar-pairing-steam.png)
+
 The status light blinks green once when the bar detects a game launch. You can turn this off in the app settings.
 
 ## On the bar

@@ -14,5 +14,8 @@
     "screenshots/catalog/wishlist.png",
     "screenshots/catalog/deal.png",
     "screenshots/catalog/game-details.png"
+  ],
+  "back_screenshots": [
+    "screenshots/catalog/pairing-back.png"
   ]
 }
